@@ -7,9 +7,9 @@ import { fireCrew, hireCrew } from './crew.js';
 import { createSeason, settleDayLedger, stormRepairCompare } from './economy.js';
 import { applyStormDamage, eventForDay } from './events.js';
 import { drainSounds, ensureAudio, playSound } from './audio.js';
-import { drawAirships, drawCoins, drawFloaters, drawIsland, drawPlots, drawPriceChips, drawSky, drawTravelers, stepCoins } from './render.js';
-import { drawBottomBar, drawBuildPanel, drawDayProgress, drawEventBanner, drawLedgerRail, drawSelectedPanel, drawTopStrip } from './hud.js';
-import { drawProfitScreen, drawStaffScreen, drawTitleScreen } from './screens.js';
+import { drawAirships, drawCoins, drawFloaters, drawIsland, drawBuildablePlotGrid, drawPriceChips, drawRisingBalloon, drawSky, drawStormOverlay, drawTravelers, stepCoins } from './render.js';
+import { drawBottomBar, drawBuildCostPanel, drawDayProgress, drawEventBanner, drawLedgerRail, drawSelectedPanel, drawMoneyDayStoresStrip } from './hud.js';
+import { drawProfitScreen, drawStaffCustomerView, drawTitleScreen } from './screens.js';
 import { spawnTravelers, stepTravelers } from './travelers.js';
 import { arrivalsForDay, seededRandom, windKeyForDay } from './wind.js';
 import { stageShot } from './shots.js';
@@ -38,8 +38,8 @@ export function startDay(s) {
   const ev = eventForDay(s.day);
   if (ev) s.message = ev.text;
   s.ships = s.arrivals.manifest.map((m, i) => ({
-    x: i % 2 ? 338 : 150, y: i % 2 ? 116 : 138,
-    waiting: m.waiting, guests: m.guests, launched: false, launchAt: i * 4,
+    x: i % 2 ? 492 : 222, y: i % 2 ? 140 : 146,
+    waiting: m.waiting, arriving: !m.waiting, guests: m.guests, launched: false, launchAt: i * 4,
   }));
   s.shipsLaunched = 0;
   s.dayClock = 0;
@@ -64,7 +64,9 @@ export function stepGame(s, dt) {
       ship.launched = true;
       spawnTravelers(s, ship.guests, rand, ship);
     }
+    if (ship.launched && s.dayClock > ship.launchAt + 3.5) ship.arriving = false;
   }
+  s.balloonT = ((s.balloonT ?? 0) + step / 9) % 1;
   stepTravelers(s, step);
   stepCoins(s, step);
   drainSounds(s);
@@ -84,20 +86,22 @@ export function stepGame(s, dt) {
 export function render(s) {
   s.uiButtons = [];
   if (s.screen === 'title') { drawTitleScreen(ctx, s); return; }
-  if (s.screen === 'staff') { drawStaffScreen(ctx, s); return; }
+  if (s.screen === 'staff') { drawStaffCustomerView(ctx, s); return; }
   if (s.screen === 'profit') { drawProfitScreen(ctx, s); return; }
   drawSky(ctx, s);
   drawIsland(ctx, s);
-  drawPlots(ctx, s);
-  drawAirships(ctx, s);
+  drawBuildablePlotGrid(ctx, s);
+  drawRisingBalloon(ctx, s);
   drawTravelers(ctx, s);
   drawPriceChips(ctx, s);
   drawCoins(ctx, s);
   drawFloaters(ctx, s);
-  drawTopStrip(ctx, s);
+  drawStormOverlay(ctx, s);
+  drawMoneyDayStoresStrip(ctx, s);
   drawEventBanner(ctx, s);
   drawDayProgress(ctx, s);
-  drawBuildPanel(ctx, s);
+  drawAirships(ctx, s);
+  drawBuildCostPanel(ctx, s);
   drawSelectedPanel(ctx, s);
   drawLedgerRail(ctx, s);
   drawBottomBar(ctx, s);

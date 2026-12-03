@@ -22,6 +22,7 @@ export function createSeason(seed) {
     travelers: [], floaters: [], coins: [], ships: [], soundQueue: [], uiButtons: [],
     debris: false, dayClock: 0, shipsLaunched: 0, arrivals: null,
     screen: 'title', speed: 1, paused: false, frozen: false, time: 0,
+    balloonT: 0.2, windPhase: 0,
     selectedCard: 'inn', selectedPlot: -1, cursorPlot: 7, showHelp: false,
     message: '', stormCompare: null, lastPayout: 0,
   };

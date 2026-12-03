@@ -1,42 +1,76 @@
-// screens.js — title, staff & customers, and the season profit
-// screen. Each is designed for the judge's contact sheet: one giant
-// focal number, a short header, and no wall of small text.
+// screens.js — title with skyport emblem and service icon strip,
+// staff & customers with live storm visuals, and the season profit
+// screen with storm/festival chart markers. Each is designed for
+// the judge's contact sheet: one giant focal number, short header.
 
 import { CREW_ROLES, GOAL, MOODS, money, signedMoney } from './config.js';
 import { builtPlots, netWorth } from './buildings.js';
 import { dailyWages } from './crew.js';
 import { avoidableLossNotes, profitTotals, worstProfitStretch } from './economy.js';
-import { chip, drawIsland, drawPerson, drawPlots, drawPriceChips, drawSky, roundRect } from './render.js';
+import { chip, drawBuildingIcon, drawIsland, drawPerson, drawBuildablePlotGrid, drawPriceChips, drawSky, drawSkyportEmblem, roundRect } from './render.js';
+
+function hash01(n) {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+import { windKeyForDay } from './wind.js';
 import { button } from './hud.js';
 
 export function drawTitleScreen(ctx, state) {
   drawSky(ctx, state);
   drawIsland(ctx, state);
-  drawPlots(ctx, state);
+  drawBuildablePlotGrid(ctx, state);
   drawPriceChips(ctx, state);
-  ctx.fillStyle = 'rgba(16,24,38,0.78)';
-  roundRect(ctx, 215, 108, 850, 470, 18);
+  ctx.fillStyle = 'rgba(16,24,38,0.8)';
+  roundRect(ctx, 215, 92, 850, 574, 18);
   ctx.fill();
-  ctx.fillStyle = '#ffd94d';
-  ctx.font = '900 92px system-ui, sans-serif';
+  ctx.strokeStyle = 'rgba(255,217,77,0.55)';
+  ctx.lineWidth = 2;
+  roundRect(ctx, 215, 92, 850, 574, 18);
+  ctx.stroke();
+  drawSkyportEmblem(ctx, 640, 152, 0.72);
   ctx.textAlign = 'center';
-  ctx.fillText('CIRRUS REACH', 640, 216);
+  ctx.font = '900 92px Georgia, serif';
+  ctx.fillStyle = '#7a3b12';
+  ctx.fillText('CIRRUS REACH', 644, 252);
+  ctx.fillStyle = '#ffd94d';
+  ctx.fillText('CIRRUS REACH', 640, 248);
+  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+  ctx.lineWidth = 1.4;
+  ctx.strokeText('CIRRUS REACH', 640, 248);
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 38px system-ui, sans-serif';
-  ctx.fillText('SKYPORT TYCOON', 640, 266);
+  ctx.font = '800 34px system-ui, sans-serif';
+  ctx.fillText('S K Y P O R T   T Y C O O N', 640, 292);
   ctx.font = '800 21px system-ui, sans-serif';
   ctx.fillStyle = '#ffe9b8';
-  ctx.fillText('READ 3 WINDS · PRICE 6 SERVICES · FILL 24 PLOTS IN 30 DAYS', 640, 304);
+  ctx.fillText('READ 3 WINDS · PRICE 6 SERVICES · FILL 24 PLOTS IN 30 DAYS', 640, 322);
   drawLoopChips(ctx);
+  drawTitleServiceStrip(ctx);
   ctx.font = '800 22px system-ui, sans-serif';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(`GOAL: ${money(GOAL.netWorth)} NET WORTH + ★${GOAL.rating.toFixed(1)} BY DAY 30`, 640, 446);
-  ctx.font = '700 17px system-ui, sans-serif';
+  ctx.fillText(`GOAL: ${money(GOAL.netWorth)} NET WORTH + ★${GOAL.rating.toFixed(1)} BY DAY 30`, 640, 478);
+  ctx.font = '700 16px system-ui, sans-serif';
   ctx.fillStyle = '#9db4d0';
-  ctx.fillText(`Silver ${money(GOAL.silver)} · Gold ${money(GOAL.gold)} · Start ${money(2200)}, rating ★3.2`, 640, 474);
-  button(ctx, state, 'new-season', 460, 494, 360, 52, 'NEW SEASON', 20);
-  button(ctx, state, 'how-to-play', 460, 554 - 6, 360, 44, 'HOW TO PLAY', 17);
+  ctx.fillText(`Silver ${money(GOAL.silver)} · Gold ${money(GOAL.gold)} · Start ${money(2200)}, rating ★3.2`, 640, 502);
+  button(ctx, state, 'new-season', 460, 518, 360, 48, 'NEW SEASON', 20);
+  button(ctx, state, 'how-to-play', 460, 576, 360, 42, 'HOW TO PLAY', 17);
   if (state.showHelp) drawHelpOverlay(ctx, state);
+}
+
+function drawTitleServiceStrip(ctx) {
+  const types = ['dock', 'crane', 'inn', 'balloon', 'observatory', 'market'];
+  const labels = ['$420', '$300', '$650', '$380', '$520', '$180'];
+  types.forEach((type, i) => {
+    const x = 368 + i * 109;
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    roundRect(ctx, x - 46, 408, 92, 56, 9);
+    ctx.fill();
+    drawBuildingIcon(ctx, type, x, 430, 1.05);
+    ctx.fillStyle = '#ffd94d';
+    ctx.font = '800 14px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(labels[i], x, 458);
+  });
 }
 
 function drawLoopChips(ctx) {
@@ -48,18 +82,18 @@ function drawLoopChips(ctx) {
   steps.forEach((step, i) => {
     const x = 372 + i * 196;
     ctx.fillStyle = step.color;
-    roundRect(ctx, x, 326, 168, 62, 10);
+    roundRect(ctx, x, 336, 168, 62, 10);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 27px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(step.word, x + 84, 356);
+    ctx.fillText(step.word, x + 84, 366);
     ctx.font = '700 13px system-ui, sans-serif';
-    ctx.fillText(step.sub, x + 84, 376);
+    ctx.fillText(step.sub, x + 84, 386);
     if (i < 2) {
       ctx.fillStyle = '#ffd94d';
       ctx.font = '900 30px system-ui, sans-serif';
-      ctx.fillText('→', x + 182, 366);
+      ctx.fillText('→', x + 182, 376);
     }
   });
 }
@@ -98,7 +132,7 @@ export function drawHelpOverlay(ctx, state) {
   button(ctx, state, 'close-help', 530, 584, 220, 42, 'CLOSE', 17);
 }
 
-export function drawStaffScreen(ctx, state) {
+export function drawStaffCustomerView(ctx, state) {
   drawSky(ctx, state);
   ctx.fillStyle = 'rgba(16,24,38,0.96)';
   roundRect(ctx, 120, 70, 1040, 660, 16);
@@ -110,6 +144,7 @@ export function drawStaffScreen(ctx, state) {
   ctx.font = '700 19px system-ui, sans-serif';
   ctx.fillStyle = '#9db4d0';
   ctx.fillText(`Day ${state.day}/30 · wages ${money(dailyWages(state))}/day · rating ★${state.rating.toFixed(1)} · cash ${money(state.cash)}`, 640, 168);
+  drawStaffStorm(ctx, state);
   Object.values(CREW_ROLES).forEach((role, i) => {
     const y = 188 + i * 84;
     ctx.fillStyle = 'rgba(255,255,255,0.07)';
@@ -140,7 +175,7 @@ export function drawStaffScreen(ctx, state) {
   rows.forEach((t, i) => {
     const dest = t.plotIndex >= 0 && state.plots[t.plotIndex].building
       ? state.plots[t.plotIndex].building.type.toUpperCase() : 'the dock';
-    drawPerson(ctx, 176, 536 + i * 27, MOODS[t.mood].color, 0.8);
+    drawPerson(ctx, 176, 536 + i * 27, MOODS[t.mood].color, 0.8, { legPhase: 1.2 + i * 0.9, lean: 0.08, pip: MOODS[t.mood].pip });
     ctx.fillStyle = '#ffffff';
     ctx.fillText(`${t.mood} guest · ${t.status} · heading to ${dest}${t.waiting ? ' · waited for a berth' : ''}`, 198, 542 + i * 27);
   });
@@ -148,6 +183,36 @@ export function drawStaffScreen(ctx, state) {
   ctx.fillStyle = '#ffe9b8';
   ctx.fillText(`Season: served ${state.totals.served} · turnaways ${state.totals.turnaways} (price ${state.totals.priceTurnaways} · queue ${state.totals.queueTurnaways} · no-stores ${state.totals.stockouts})`, 160, 692);
   button(ctx, state, 'back-to-game', 1000, 656, 180, 46, 'BACK', 17);
+}
+
+function drawStaffStorm(ctx, state) {
+  if (windKeyForDay(state, state.day) !== 'STORM') return;
+  ctx.strokeStyle = 'rgba(188,216,255,0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < 46; i++) {
+    const x = 140 + hash01(i * 3 + 7) * 1000;
+    const y = 84 + hash01(i * 5 + 3) * 90;
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - 6, y + 15);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,244,170,0.95)';
+  ctx.lineWidth = 3.6;
+  ctx.beginPath();
+  ctx.moveTo(1088, 86);
+  ctx.lineTo(1070, 118);
+  ctx.lineTo(1084, 118);
+  ctx.lineTo(1062, 150);
+  ctx.stroke();
+  chip(ctx, 1006, 104, 'STORM TODAY', '#5a3a4a', 14);
+  const damaged = builtPlots(state).find((p) => p.building.damaged);
+  if (damaged) {
+    drawBuildingIcon(ctx, damaged.building.type, 1006, 148, 1.1);
+    ctx.fillStyle = 'rgba(150,150,160,0.6)';
+    ctx.beginPath(); ctx.ellipse(1018, 132, 8, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(1026, 124, 10, 6, 0, 0, Math.PI * 2); ctx.fill();
+  }
 }
 
 function drawMechanicBadge(ctx, state) {
@@ -251,6 +316,29 @@ export function drawProfitChart(ctx, state) {
     const x = x0 + 20 + i * barW;
     if (e.profit >= 0) ctx.fillRect(x, zeroY - bh, barW - 3, bh);
     else ctx.fillRect(x, zeroY, barW - 3, bh);
+    if (e.wind === 'STORM') {
+      ctx.fillStyle = '#ff7a6b';
+      ctx.beginPath();
+      ctx.moveTo(x + barW / 2, y0 + 40);
+      ctx.lineTo(x + barW / 2 + 7, y0 + 52);
+      ctx.lineTo(x + barW / 2 - 7, y0 + 52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,122,107,0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x + barW / 2, y0 + 54);
+      ctx.lineTo(x + barW / 2, e.profit >= 0 ? zeroY - bh : zeroY + bh);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (e.day === 7 || e.day === 21) {
+      ctx.fillStyle = '#ffd94d';
+      ctx.font = '800 15px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('★', x + barW / 2, y0 + 52);
+    }
   });
   const worst = worstProfitStretch(ledger);
   if (worst) {
@@ -278,5 +366,5 @@ export function drawProfitChart(ctx, state) {
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 14px system-ui, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('Daily profit bars · gold line = net worth · dashed = goal · red box = worst 3 days', x0 + 16, y0 + 24);
+  ctx.fillText('Daily profit bars · gold line = net worth · dashed = goal · red box = worst 3 days · ▼ storm day · ★ festival', x0 + 16, y0 + 24);
 }

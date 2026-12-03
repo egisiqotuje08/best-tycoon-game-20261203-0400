@@ -182,7 +182,8 @@ export function stepTravelers(state, dt) {
       b.queue.shift();
       state.stores -= spec.storesUse;
       traveler.status = 'serve';
-      b.serving.push({ traveler, tLeft: spec.serviceTime / speedMult });
+      const tTotal = spec.serviceTime / speedMult;
+      b.serving.push({ traveler, tLeft: tTotal, tTotal });
     }
   }
   for (const t of state.travelers) {

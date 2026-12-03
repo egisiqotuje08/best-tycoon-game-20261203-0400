@@ -1,7 +1,9 @@
 // shots.js — deterministic screenshot staging. Cover freezes the
-// causal chain in one frame: Tradewind forecast, a full Sky Inn
-// queue, a TOO PRICEY turnaway, coins mid-flight to CASH, and the
-// ledger. Profit staging runs a real 30-day season through the
+// causal chain in one frame: a ship mid-arrival on its cloud wake,
+// guests mid-step and queueing, service rings mid-payout, a rising
+// tour balloon, wind streaks, TOO PRICEY turnaway, coins arcing to
+// CASH, and the ledger. Staff staging is a storm day with a damaged
+// crane. Profit staging runs a real 30-day season through the
 // game's own modules, so every number on screen is earned.
 
 import { buildOnPlot, upgradeBuilding } from './buildings.js';
@@ -76,31 +78,39 @@ export function stageCover(state) {
     const t = guest(state, spot.x, spot.y, i % 2 ? 'TIRED' : 'RICH', 'queue', 2);
     inn.queue.push(t);
   }
-  for (let i = 0; i < 2; i++) {
-    const t = guest(state, 340 + i * 22, 216, 'RICH', 'serve', 2);
-    inn.serving.push({ traveler: t, tLeft: 3 });
-  }
+  const serveA = guest(state, 336, 214, 'RICH', 'serve', 2);
+  inn.serving.push({ traveler: serveA, tLeft: 1.6, tTotal: 5 });
+  const serveB = guest(state, 362, 218, 'TIRED', 'serve', 2);
+  inn.serving.push({ traveler: serveB, tLeft: 3.8, tTotal: 5 });
+  const market = state.plots[5].building;
+  const serveC = guest(state, 728, 214, 'HUNGRY', 'serve', 5);
+  market.serving.push({ traveler: serveC, tLeft: 0.9, tTotal: 2.2 });
   guest(state, 210, 196, 'RICH', 'walk', 2, { route: true });
   guest(state, 262, 210, 'CURIOUS', 'walk', 2, { route: true });
   guest(state, 316, 222, 'TIRED', 'walk', 2, { route: true });
-  guest(state, 640, 240, 'HUNGRY', 'walk', 5);
+  guest(state, 286, 238, 'RICH', 'leave', -1, { px: 300, py: 234 });
+  guest(state, 640, 240, 'HUNGRY', 'walk', 5, { route: true });
   guest(state, 560, 340, 'RUSHED', 'walk', 12);
   guest(state, 700, 370, 'CURIOUS', 'queue', 14);
   guest(state, 250, 360, 'HUNGRY', 'queue', 7);
   guest(state, 470, 450, 'TIRED', 'walk', 11);
+  guest(state, 150, 470, 'RUSHED', 'walk', 12, { route: true });
   state.ships = [
-    { x: 150, y: 138, waiting: false, guests: 6, launched: true },
-    { x: 338, y: 116, waiting: true, guests: 4, launched: true },
+    { x: 250, y: 150, waiting: false, arriving: true, guests: 5, launched: true },
+    { x: 492, y: 150, waiting: true, guests: 4, launched: true },
   ];
+  state.balloonT = 0.45;
   state.coins = [
-    { x: 351, y: 182, t: 0.34, dur: 0.95, amount: 95 },
-    { x: 735, y: 182, t: 0.55, dur: 0.95, amount: 24 },
-    { x: 351, y: 420, t: 0.72, dur: 0.95, amount: 40 },
+    { x: 351, y: 182, t: 0.3, dur: 0.95, amount: 95 },
+    { x: 735, y: 182, t: 0.52, dur: 0.95, amount: 24 },
+    { x: 479, y: 182, t: 0.66, dur: 0.95, amount: 40 },
+    { x: 607, y: 182, t: 0.16, dur: 0.95, amount: 62 },
   ];
   state.floaters = [
-    { x: 351, y: 138, text: 'TOO PRICEY $95', kind: 'price', t: 0.25 },
-    { x: 735, y: 150, text: '+$24', kind: 'gain', t: 0.7 },
-    { x: 338, y: 122, text: '+$95', kind: 'gain', t: 0.5 },
+    { x: 408, y: 208, text: 'TOO PRICEY $95', kind: 'price', t: 0.2 },
+    { x: 735, y: 156, text: '+$24', kind: 'gain', t: 0.6 },
+    { x: 282, y: 192, text: '+$95 PAID', kind: 'gain', t: 0.35 },
+    { x: 528, y: 252, text: '+$40', kind: 'gain', t: 0.5 },
   ];
   state.selectedPlot = 2;
   state.cursorPlot = 2;
@@ -119,7 +129,12 @@ export function stageTitle(state) {
   place(state, 10, 'observatory', 55);
   place(state, 15, 'market', 22);
   state.cash = 2200;
-  state.ships = [{ x: 150, y: 138, waiting: false, guests: 4, launched: true }];
+  state.ships = [{ x: 222, y: 146, waiting: false, arriving: true, guests: 4, launched: true }];
+  state.balloonT = 0.5;
+  guest(state, 210, 220, 'RICH', 'walk', 2, { route: true });
+  guest(state, 640, 260, 'CURIOUS', 'walk', 10);
+  guest(state, 470, 460, 'HUNGRY', 'walk', 15);
+  state.coins = [{ x: 351, y: 182, t: 0.4, dur: 0.95, amount: 70 }];
   state.screen = 'title';
   state.frozen = true;
   return state;
@@ -127,9 +142,18 @@ export function stageTitle(state) {
 
 export function stageStaff(state) {
   stageCover(state);
+  state.day = 14;
+  state.forecast[13] = 'STORM';
+  state.forecast[14] = 'CALM';
+  state.forecast[15] = 'TRADEWIND';
   const crane = state.plots[10].building;
   crane.damaged = true;
-  crane.damagedDay = 12;
+  crane.damagedDay = 14;
+  crane.serving = [];
+  const stormMoods = ['RUSHED', 'RUSHED', 'CURIOUS', 'RICH', 'RUSHED'];
+  state.travelers.slice(0, 5).forEach((t, i) => { t.mood = stormMoods[i]; });
+  state.today = { served: 6, revenue: 288, turnaways: 2, priceTurnaways: 0, queueTurnaways: 2, stockouts: 0, repairs: 0 };
+  state.message = 'Storm damage! Your Mechanic is repairing it free.';
   state.screen = 'staff';
   state.frozen = true;
   return state;
